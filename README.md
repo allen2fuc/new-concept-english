@@ -8,6 +8,11 @@
   &nbsp; · &nbsp; <a href="http://new-concept-english.allen2fuc.xyz/">继续上次练习</a>
 </p>
 
+<p align="center">
+  <a href="https://new-concept-english.allen2fuc.xyz/"><img src="docs/workbook-qr.png" width="164" height="164" alt="打开新概念英语第一册同步练习册"></a><br>
+  手机扫码或点击二维码，打开练习册
+</p>
+
 [![电脑端正在做 Lesson 3 & 4 的图词配对，手机端可按学习进度选择单元。点击进入第 3、4 课。](docs/screenshots/workbook.png)](http://new-concept-english.allen2fuc.xyz/?lesson=3-4)
 
 ## 今天练哪一课？
