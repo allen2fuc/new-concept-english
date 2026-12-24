@@ -18,7 +18,7 @@
 
 ## 第一册 · 学习资源
 
-- [新概念英语 第一册｜教学](https://www.bilibili.com/video/BV1xa411J7jJ)（哔哩哔哩）
+- [新概念英语第一册｜教学](https://www.bilibili.com/video/BV1xa411J7jJ)（哔哩哔哩）
 - [新概念英语第一册｜动画](https://www.bilibili.com/video/BV158411S7y7/)（哔哩哔哩）
 
 ## 课文与同步练习册 PDF
