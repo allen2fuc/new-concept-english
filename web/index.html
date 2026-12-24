@@ -26,8 +26,8 @@
       <details id="links">
         <summary><svg><use href="#resources"/></svg>学习资源<svg><use href="#down"/></svg></summary>
         <div class="menu">
-          <a target="_blank" rel="noopener noreferrer" href="https://www.bilibili.com/video/BV1xa411J7jJ">新概念英语 第一册｜胶学 x 刘羽Leo ↗</a>
-          <a target="_blank" rel="noopener noreferrer" href="https://www.bilibili.com/video/BV158411S7y7/">新概念英语第一册动画 ↗</a>
+          <a target="_blank" rel="noopener noreferrer" href="https://www.bilibili.com/video/BV1xa411J7jJ">新概念英语 第一册｜教学</a>
+          <a target="_blank" rel="noopener noreferrer" href="https://www.bilibili.com/video/BV158411S7y7/">新概念英语第一册｜动画</a>
         </div>
       </details>
       <button id="restart" aria-label="重新开始" title="重新开始"><svg><use href="#reset"/></svg><span>重新开始</span></button>
@@ -40,6 +40,7 @@
     </section>
     <div class="layout">
       <aside>
+        <div id="units" role="navigation" aria-label="切换单元"></div>
         <button id="directory" aria-controls="groups" aria-expanded="false"><svg><use href="#list"/></svg>练习目录<small id="progress"></small><svg class="toggle"><use href="#down"/></svg></button>
         <div class="track"><div></div></div>
         <nav id="groups" aria-label="选择练习题组"></nav>
@@ -55,6 +56,6 @@
       </article>
     </div>
   </main>
-  <dialog><h2>重新开始练习？</h2><p>这会清空本单元全部 6 组答案和写作草稿，无法撤销。</p><form method="dialog"><button class="secondary" autofocus>取消</button><button class="primary" value="reset">清空并重练</button></form></dialog>
+  <dialog><h2>重新开始练习？</h2><p>仅清空当前单元的答案和草稿，其他单元的进度不受影响。此操作无法撤销。</p><form method="dialog"><button class="secondary" autofocus>取消</button><button class="primary" value="reset">清空并重练</button></form></dialog>
 </body>
 </html>

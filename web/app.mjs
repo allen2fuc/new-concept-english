@@ -1,8 +1,22 @@
-import { groups } from './lesson.mjs';
-import { isCorrect, newProgress, retry, writingCheck } from './practice.mjs';
+import { units } from './units.mjs';
+import { grade, isCorrect, newProgress, normalize, retry, writingCheck } from './practice.mjs';
 
 const $ = selector => document.querySelector(selector);
-const storageKey = 'nce:book1:1-2:v1';
+const requested = new URLSearchParams(location.search).get('lesson');
+const unitId = Object.hasOwn(units, requested) ? requested : '1-2';
+const { groups, titles } = units[unitId];
+const storageKey = `nce:book1:${unitId}:v1`;
+const [first, last] = unitId.split('-');
+$('h1').replaceChildren(`Lesson ${first} `, el('i','','&'), ` ${last}`);
+$('.hero p').replaceChildren(titles[0], el('span','',' / '), titles[1]);
+document.title = `Lesson ${first} & ${last} · 新概念英语第一册同步练习册`;
+for (const id of Object.keys(units)) {
+  const link = el('a','',id.replace('-', ' & '));
+  link.setAttribute('aria-label', `Lesson ${link.textContent}`);
+  link.href = `?lesson=${id}`;
+  if (id === unitId) link.setAttribute('aria-current','page');
+  $('#units').append(link);
+}
 const questions = $('#questions');
 const nav = $('#groups');
 const directory = $('#directory');
@@ -13,7 +27,7 @@ function load() {
     const data = JSON.parse(localStorage.getItem(storageKey));
     if (groups[data?.current] && data.sections?.length === groups.length) return data;
   } catch { /* Storage may be disabled. */ }
-  return newProgress();
+  return newProgress(groups);
 }
 function save() {
   try {
@@ -51,6 +65,11 @@ function show(index) {
   $('#title').focus({preventScroll:true});
   if ($('article').getBoundingClientRect().top < 0) $('article').scrollIntoView();
 }
+function mistakesIn(group, section) {
+  if (!section.checked || !group.items) return 0;
+  const { total, right } = grade(group, section);
+  return total - right;
+}
 function renderNav() {
   const done = progress.sections.filter(s => s.checked).length;
   $('#progress').textContent = `${done} / ${groups.length} 组`;
@@ -61,7 +80,7 @@ function renderNav() {
     if (i === progress.current) b.setAttribute('aria-current','step');
     const number = el('span','number',String(i+1).padStart(2,'0'));
     const section = progress.sections[i];
-    const mistakes = section.checked && g.items ? g.items.filter((q,j) => !isCorrect(q,section.values[j])).length : 0;
+    const mistakes = mistakesIn(g,section);
     if (section.checked) {
       number.classList.add(mistakes ? 'review' : 'completed');
       number.replaceChildren(icon('check'));
@@ -78,13 +97,13 @@ function updateCount() {
   const count = $('#count');
   count.className = '';
   if (!group.items) {
-    const used = writingCheck(state.draft);
+    const used = writingCheck(state.draft,group.words);
     document.querySelectorAll('.word').forEach((w,i) => w.classList.toggle('used', used[i]));
     count.textContent = `提示词 ${used.filter(Boolean).length} / ${used.length}`;
   } else if (state.checked) {
-    const right = group.items.filter((q,i) => isCorrect(q,state.values[i])).length;
-    count.textContent = `答对 ${right} / ${group.items.length}`;
-    count.className = right === group.items.length ? 'good' : 'mistake';
+    const {right,total} = grade(group,state);
+    count.textContent = `答对 ${right} / ${total}${total < group.items.length ? ' · 翻译自评' : ''}`;
+    count.className = right === total ? 'good' : 'mistake';
   } else {
     const rows = state.pending?.map(i => state.values[i]) ?? state.values;
     const done = rows.filter(row => row.every(v => v.trim())).length;
@@ -95,70 +114,145 @@ function renderReading(group) {
   const passage = el('div','passage');
   group.dialogue.forEach((line,i) => {
     const p = el('p');
-    p.append(el('strong','',i%2 ? 'Mary:' : 'Tom:'),line);
+    p.append(el('strong','',`${group.speakers[i%2]}:`), i === group.underline ? el('u','',line) : line);
     passage.append(p);
   });
   questions.append(passage);
 }
+function renderPictures(group) {
+  const bank = el('div','picture-bank');
+  group.pictures.forEach((src,i) => {
+    const letter = 'abcde'[i];
+    const figure = el('figure');
+    const picture = el('img');
+    picture.src = src;
+    picture.alt = `图片 ${letter}`;
+    figure.append(picture, el('figcaption','',letter));
+    bank.append(figure);
+  });
+  questions.append(bank);
+}
+function renderOrder(body,q,field) {
+  const bank = el('div','tokens');
+  const ending = el('span','',q.answers[0].slice(-1));
+  function change(value) {
+    field.value = value;
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  const buttons = q.tokens.map(word => {
+    const b = el('button','',word);
+    b.type = 'button';
+    b.onclick = () => {
+      const text = field.value.trim();
+      if (!text) change(word[0].toUpperCase() + word.slice(1));
+      else change(`${text}${word === 'too' && !text.endsWith(',') ? ',' : ''} ${word}`);
+    };
+    return b;
+  });
+  const undo = el('button','undo','撤回');
+  undo.type = 'button';
+  undo.onclick = () => change(field.value.trim().replace(/,?\s*\S+$/, ''));
+  function sync() {
+    const used = normalize(field.value).split(' ');
+    ending.hidden = /[.?!。？！]$/.test(field.value.trim()) && !field.value.trim().endsWith('Mr.');
+    buttons.forEach(b => { b.disabled = field.readOnly || used.includes(normalize(b.textContent)); });
+    undo.disabled = field.readOnly || !field.value.trim();
+  }
+  field.addEventListener('input',sync);
+  sync();
+  bank.append(...buttons);
+  if (!field.readOnly) bank.append(undo);
+  const line = el('div','ordered');
+  field.placeholder = '点选单词或在此输入';
+  line.append(field,ending);
+  body.append(bank,line);
+}
 function renderItem(q,i,state) {
+  const group = groups[progress.current];
   const item = el('section','item');
   const body = el('div','body');
   const row = state.values[i];
   const correct = isCorrect(q,row);
   item.append(el('span','index', i+1),body);
   function input(j=0) {
-    const field = el('input');
-    field.type = 'text';
+    const field = el(group.kind === 'questions' ? 'textarea' : 'input');
+    if (field.tagName === 'INPUT') field.type = 'text';
+    else field.rows = 2;
     field.autocapitalize = 'off';
-    field.setAttribute('aria-label',`第 ${i+1} 题，第 ${j+1} 空`);
+    field.setAttribute('aria-label',`第 ${i+1} 题，${group.fields?.[j] ?? `第 ${j+1} 空`}`);
     field.value = row[j];
     field.readOnly = state.checked;
     field.oninput = () => { row[j] = field.value; };
     return field;
   }
-  if (q.parts) {
-    const line = el('div', q.cue && progress.current === 2 ? 'sentence multi' : 'sentence');
-    if (progress.current === 2) body.append(el('p','cue',q.cue));
+  if (q.tokens) {
+    renderOrder(body,q,input());
+  } else if (group.fields) {
+    const fields = el('div','fields');
+    group.fields.forEach((name,j) => {
+      const label = el('label','',name);
+      label.append(input(j));
+      fields.append(label);
+    });
+    body.append(el('p','prompt',q.prompt),fields);
+  } else if (q.parts) {
+    const line = el('div', group.kind === 'completion' ? 'sentence multi' : 'sentence');
+    if (group.kind === 'completion') body.append(el('p','cue',q.cue));
     q.parts.forEach((part,j) => {
       line.append(part);
       if (j < row.length) line.append(input(j));
-      if (j === 0 && progress.current === 0) line.append(el('span','translation',`（${q.cue}）`));
+      if (j === 0 && group.kind === 'vocab') line.append(el('span','translation',`（${q.cue}）`));
     });
     body.append(line);
-  } else if (q.image) {
-    const pic = el('img');
-    pic.src = q.image;
-    pic.alt = `第 ${i+1} 题插图`;
-    body.append(pic,input());
   } else {
-    body.append(el('p','prompt',q.prompt));
-    if (q.choices) {
+    if (q.image) {
+      const pic = el('img');
+      pic.src = q.image;
+      pic.alt = `第 ${i+1} 题插图`;
+      body.append(pic);
+    } else body.append(el('p','prompt',q.prompt));
+    if (group.options) {
+      const select = el('select');
+      select.setAttribute('aria-label',`第 ${i+1} 题，${q.prompt ?? '汽车品牌'}`);
+      select.add(new Option(q.image ? '选择品牌' : '选择答语',''));
+      for (const [key,value] of Object.entries(group.options)) select.add(new Option(`${key}. ${value}`,key));
+      select.value = row[0];
+      select.disabled = state.checked;
+      select.oninput = () => { row[0] = select.value; };
+      body.append(select);
+    } else if (q.choices || group.pictures) {
       const options = el('div','options');
-      q.choices.forEach((label,j) => {
-        const letter = 'ABCD'[j];
+      options.setAttribute('role','radiogroup');
+      options.setAttribute('aria-label',q.prompt);
+      (q.choices ?? group.pictures).forEach((label,j) => {
+        const letter = group.pictures ? 'abcde'[j] : 'ABCD'[j];
         const radio = el('input');
         radio.type = 'radio';
         radio.name = `q${i}`;
+        radio.value = letter;
         radio.checked = row[0] === letter;
         radio.disabled = state.checked;
         radio.oninput = () => { row[0] = letter; };
         const option = el('label');
-        option.append(radio,`${letter}. ${label}`);
+        option.append(radio,group.pictures ? letter : `${letter}. ${label}`);
         options.append(option);
       });
       body.append(options);
     } else {
       const field = input();
-      field.placeholder = i === 4 ? '写出正确的答句或整段对话' : '写出正确的句子';
+      if (!q.image) field.placeholder = q.placeholder ?? '写出你的答案';
       body.append(field);
     }
   }
   if (state.checked) {
-    item.classList.add(correct ? 'right' : 'wrong');
-    if (correct) item.append(icon('check'));
+    if (!q.selfCheck) item.classList.add(correct ? 'right' : 'wrong');
+    if (!q.selfCheck && correct) item.append(icon('check'));
     else {
       const note = el('div','note');
-      note.append(el('strong','',`参考答案：${q.answers.join(' ')}`), el('p','',q.hint));
+      let answer = q.answers.join(group.kind === 'questions' ? '\n' : ' ');
+      if (q.parts) answer = q.parts.map((part,j) => part + (q.answers[j] ?? '')).join('');
+      if (group.options) answer += `. ${group.options[answer]}`;
+      note.append(el('strong','',`${q.selfCheck ? '参考译文（自评）' : '参考答案'}：${answer}`), el('p','',q.hint));
       body.append(note);
     }
   }
@@ -167,18 +261,18 @@ function renderItem(q,i,state) {
 function renderWriting(group,state) {
   const prompt = el('div','writing');
   const pic = el('img');
-  pic.src = 'images/6.png';
-  pic.alt = 'Miss Lee 手拿一条半身裙，询问面前的 Amy。';
+  pic.src = group.image;
+  pic.alt = group.alt;
   const words = el('div','words');
   group.words.forEach(word => words.append(el('span','word',word)));
   const draft = el('textarea');
   draft.setAttribute('aria-label','我的对话');
-  draft.placeholder = 'Miss Lee: …\nAmy: …';
+  draft.placeholder = group.placeholder;
   draft.value = state.draft;
   draft.oninput = () => { state.draft = draft.value; };
   prompt.append(pic,words,draft);
   if (state.checked) {
-    prompt.append(el('h3','','参考范文 · 自评'),el('p','','检查是否写满六句话、用齐提示词，以及对话是否通顺。你可以继续修改上面的草稿。'),el('div','passage',group.sample));
+    prompt.append(el('h3','','参考范文 · 自评'),el('p','',`检查是否写满 ${group.minSentences} 句话、用齐提示词，以及对话是否通顺。你可以继续修改上面的草稿。`),el('div','passage',group.sample));
   }
   questions.append(prompt);
 }
@@ -190,9 +284,11 @@ function render() {
   $('#title').textContent = group.title + (state.pending ? ' · 错题重练' : '');
   $('#instruction').textContent = group.instruction;
   questions.replaceChildren();
-  questions.className = `group${current}`;
+  questions.className = group.kind;
   $('#alert').textContent = '';
   $('#actions').replaceChildren();
+  if (group.pictures) renderPictures(group);
+  if (group.example) questions.append(el('div','passage',group.example));
   if (group.dialogue) renderReading(group);
   if (!group.items) renderWriting(group,state);
   else group.items.forEach((q,i) => {
@@ -203,16 +299,23 @@ function render() {
     button(group.items ? '提交批改' : '查看范文并自评',null,'primary',group.items ? 'send' : 'arrow');
     if (state.pending) button('返回批改', () => { sections[current] = state.before; show(current); },'secondary');
   } else {
-    if (group.items?.some((q,i) => !isCorrect(q,state.values[i]))) {
+    if (mistakesIn(group,state)) {
       button('重练错题', () => { sections[current] = {...retry(group,state),before:state}; show(current); },'secondary','reset');
     }
     const next = [...groups.keys()].find(i => i > current && !sections[i].checked);
     const left = sections.findIndex(s => !s.checked);
     if (left !== -1) button(next == null ? '继续未完成练习' : '下一组', () => show(next ?? left),'primary','arrow');
     else {
-      const total = groups.slice(0,-1).reduce((n,g,i) => n + g.items.filter((q,j) => isCorrect(q,sections[i].values[j])).length,0);
-      questions.append(el('p','result',`已完成全部 6 组 · 客观题答对 ${total} / 23 · 写作自评`));
-      const wrong = groups.findIndex((g,i) => g.items?.some((q,j) => !isCorrect(q,sections[i].values[j])));
+      let total = 0, right = 0, self = 0;
+      groups.forEach((g,i) => {
+        if (!g.items) { self++; return; }
+        const score = grade(g,sections[i]);
+        total += score.total;
+        right += score.right;
+        self += g.items.length - score.total;
+      });
+      questions.append(el('p','result',`已完成全部 ${groups.length} 组 · 自动批改答对 ${right} / ${total} · 自评 ${self} 题`));
+      const wrong = groups.findIndex((g,i) => mistakesIn(g,sections[i]));
       if (wrong !== -1 && wrong !== current) button('查看错题', () => show(wrong));
     }
   }
@@ -226,7 +329,7 @@ $('#exercise').onsubmit = event => {
   event.preventDefault();
   const state = progress.sections[progress.current];
   if (state.checked) return;
-  const blank = [...questions.querySelectorAll('input,textarea')].find(field => field.type === 'radio'
+  const blank = [...questions.querySelectorAll('input,textarea,select')].find(field => field.type === 'radio'
     ? !questions.querySelector(`input[name="${field.name}"]:checked`) : !field.value.trim());
   if (blank) {
     $('#alert').textContent = state.values ? '还有题目未完成，请先填写所有答案。' : '请先写下你的对话。';
@@ -252,7 +355,7 @@ const dialog = $('dialog');
 $('#restart').onclick = () => dialog.showModal();
 dialog.onsubmit = event => {
   if (event.submitter?.value !== 'reset') return;
-  Object.assign(progress,newProgress());
+  Object.assign(progress,newProgress(groups));
   show(0);
   window.scrollTo(0,0);
 };
