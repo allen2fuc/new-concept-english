@@ -21,6 +21,12 @@
 - [新概念英语 第一册｜教学](https://www.bilibili.com/video/BV1xa411J7jJ)（哔哩哔哩）
 - [新概念英语第一册｜动画](https://www.bilibili.com/video/BV158411S7y7/)（哔哩哔哩）
 
+## 课文与同步练习册 PDF
+
+[第一册](01新概念英语第一册/) · [第二册](02新概念英语第二册/) · [第三册](03新概念英语第三册/)
+
+每册包含课文和同步练习册各一份，共 6 份 PDF，使用 Git LFS 管理。克隆后如只看到指针文件，安装 Git LFS，在仓库根目录运行 `git lfs install --local` 和 `git lfs pull`。本地网页和 GitHub Pages 都只使用 `web/`，无需下载 PDF。
+
 ## 本地调试
 
 在项目根目录运行。预览需要 Make 和 Python 3.7+，无需安装前端依赖。
