@@ -13,6 +13,9 @@
     <symbol id="resources" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="15" rx="4"/><path d="m7 2 4 4m6-4-4 4M8 12v3m8-3v3"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 1 7"/></symbol>
     <symbol id="edit" viewBox="0 0 24 24"><path d="m4 15-1 6 6-1L21 8q1-1-1-3l-1-1q-2-2-3-1zm9-9 5 5M4 15l5 5"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
@@ -38,9 +41,13 @@
       <h1>Lesson 1 <i>&amp;</i> 2</h1>
       <p>Excuse me! <span>/</span> Is this your …?</p>
     </section>
+    <div class="unit-bar" role="navigation" aria-label="切换单元">
+      <a id="previous-unit"><svg><use href="#arrow"/></svg>上一单元</a>
+      <button id="all-units" aria-haspopup="dialog" aria-controls="unit-picker"><svg><use href="#grid"/></svg>全部单元<span id="position"></span></button>
+      <a id="next-unit">下一单元<svg><use href="#arrow"/></svg></a>
+    </div>
     <div class="layout">
       <aside>
-        <div id="units" role="navigation" aria-label="切换单元"></div>
         <button id="directory" aria-controls="groups" aria-expanded="false"><svg><use href="#list"/></svg>练习目录<small id="progress"></small><svg class="toggle"><use href="#down"/></svg></button>
         <div class="track"><div></div></div>
         <nav id="groups" aria-label="选择练习题组"></nav>
@@ -56,6 +63,18 @@
       </article>
     </div>
   </main>
-  <dialog><h2>重新开始练习？</h2><p>仅清空当前单元的答案和草稿，其他单元的进度不受影响。此操作无法撤销。</p><form method="dialog"><button class="secondary" autofocus>取消</button><button class="primary" value="reset">清空并重练</button></form></dialog>
+  <dialog id="unit-picker" aria-labelledby="picker-title">
+    <div class="picker-heading">
+      <h2 id="picker-title">第一册 · 全部单元</h2>
+      <button id="close-picker" aria-label="关闭单元目录" autofocus><svg><use href="#close"/></svg></button>
+    </div>
+    <label class="unit-search"><svg><use href="#search"/></svg><input id="unit-query" type="search" placeholder="搜索课号或英文课名" aria-label="搜索课号或英文课名" autocomplete="off"></label>
+    <div class="unit-filters" role="group" aria-label="按学习进度筛选">
+      <button aria-pressed="true">全部</button><button aria-pressed="false">未开始</button><button aria-pressed="false">学习中</button><button aria-pressed="false">已完成</button>
+      <span id="unit-count" role="status"></span>
+    </div>
+    <div id="unit-list" tabindex="0" role="region" aria-label="单元列表"></div>
+  </dialog>
+  <dialog id="reset-dialog"><h2>重新开始练习？</h2><p>仅清空当前单元的答案和草稿，其他单元的进度不受影响。此操作无法撤销。</p><form method="dialog"><button class="secondary" autofocus>取消</button><button class="primary" value="reset">清空并重练</button></form></dialog>
 </body>
 </html>

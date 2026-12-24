@@ -1,37 +1,45 @@
-import { units } from './units.mjs';
+import { catalog, matchesUnit, resolveUnit, units, unitStatus } from './units.mjs';
 import { grade, isCorrect, newProgress, normalize, retry, writingCheck } from './practice.mjs';
 
 const $ = selector => document.querySelector(selector);
 const requested = new URLSearchParams(location.search).get('lesson');
-const unitId = Object.hasOwn(units, requested) ? requested : '1-2';
+const lastUnitKey = 'nce:book1:lastUnit';
+function readStorage(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+const unitId = resolveUnit(requested,readStorage(lastUnitKey));
+// Keep the lesson stable when returning to the home-page entry in browser history.
+if (requested !== unitId) {
+  const url = new URL(location.href);
+  url.searchParams.set('lesson',unitId);
+  history.replaceState(history.state,'',url);
+}
 const { groups, titles } = units[unitId];
-const storageKey = `nce:book1:${unitId}:v1`;
+const storageKey = id => `nce:book1:${id}:v1`;
 const [first, last] = unitId.split('-');
 $('h1').replaceChildren(`Lesson ${first} `, el('i','','&'), ` ${last}`);
 $('.hero p').replaceChildren(titles[0], el('span','',' / '), titles[1]);
 document.title = `Lesson ${first} & ${last} · 新概念英语第一册同步练习册`;
-for (const id of Object.keys(units)) {
-  const link = el('a','',id.replace('-', ' & '));
-  link.setAttribute('aria-label', `Lesson ${link.textContent}`);
-  link.href = `?lesson=${id}`;
-  if (id === unitId) link.setAttribute('aria-current','page');
-  $('#units').append(link);
-}
 const questions = $('#questions');
 const nav = $('#groups');
 const directory = $('#directory');
-const progress = load();
+const progress = load(unitId);
+const unitIndex = catalog.findIndex(unit => unit.id === unitId);
+const nextUnit = catalog[unitIndex+1];
+setupNavigation();
 
-function load() {
+function load(id) {
+  const { groups } = units[id];
   try {
-    const data = JSON.parse(localStorage.getItem(storageKey));
+    const data = JSON.parse(readStorage(storageKey(id)));
     if (groups[data?.current] && data.sections?.length === groups.length) return data;
   } catch { /* Storage may be disabled. */ }
   return newProgress(groups);
 }
 function save() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(progress));
+    localStorage.setItem(storageKey(unitId), JSON.stringify(progress));
+    localStorage.setItem(lastUnitKey,unitId);
     $('#saved').textContent = '进度已自动保存';
   } catch {
     $('#saved').textContent = '无法保存，请勿刷新';
@@ -49,6 +57,72 @@ function icon(id) {
   use.setAttribute('href',`#${id}`);
   svg.append(use);
   return svg;
+}
+function setupNavigation() {
+  $('#position').textContent = `${String(unitIndex+1).padStart(2,'0')} / ${catalog.length}`;
+  for (const [link,unit] of [[$('#previous-unit'),catalog[unitIndex-1]],[$('#next-unit'),nextUnit]]) {
+    if (unit && units[unit.id]) link.href = `?lesson=${unit.id}`;
+    else link.setAttribute('aria-disabled','true');
+    if (unit) link.title = `Lesson ${unit.id.replace('-', ' & ')}${units[unit.id] ? '' : ' · 待开放'}`;
+  }
+
+  const picker = $('#unit-picker');
+  const query = $('#unit-query');
+  const list = $('#unit-list');
+  const filters = document.querySelectorAll('.unit-filters button');
+  let cards = [];
+  function filter(selected) {
+    if (selected) filters.forEach(b => b.setAttribute('aria-pressed',String(b === selected)));
+    const active = $('.unit-filters [aria-pressed=true]').textContent;
+    const results = cards.filter(({unit,status}) =>
+      (active === '全部' || active === status) && matchesUnit(unit,query.value));
+    $('#unit-count').textContent = `${results.length} 个单元`;
+    list.classList.toggle('searching',Boolean(query.value.trim()));
+    list.replaceChildren(...results.map(row => row.card));
+    if (!results.length) list.append(el('p','empty','没有匹配的单元，请换个关键词或筛选条件。'));
+    list.scrollTop = 0;
+  }
+  query.oninput = () => filter();
+  filters.forEach(b => { b.onclick = () => filter(b); });
+  $('#all-units').onclick = () => {
+    query.value = '';
+    cards = catalog.map(unit => {
+      const {id,titles} = unit;
+      const enabled = Boolean(units[id]);
+      const status = enabled ? unitStatus(id === unitId ? progress : load(id)) : '待开放';
+      const card = el(enabled ? 'a' : 'div','unit-card');
+      card.title = titles.join(' / ');
+      if (enabled) card.href = `?lesson=${id}`;
+      else card.setAttribute('aria-disabled','true');
+      const heading = el('strong','',`Lesson ${id.replace('-', ' & ')}`);
+      if (id === unitId) {
+        card.setAttribute('aria-current','page');
+        heading.append(el('span','','当前'));
+        card.onclick = e => { e.preventDefault(); picker.close(); };
+      }
+      const label = el('span','unit-state',status);
+      label.dataset.state = status;
+      if (status === '已完成') label.prepend(icon('check'));
+      card.append(heading,...titles.map(title => el('span','unit-title',title)),label);
+      return { unit, status, card };
+    });
+    filter(filters[0]);
+    picker.showModal();
+    if (!matchMedia('(max-width:600px)').matches) query.focus();
+    list.querySelector('[aria-current]').scrollIntoView({block:'nearest'});
+  };
+  $('#close-picker').onclick = () => picker.close();
+  picker.onclick = e => {
+    if (e.target !== picker) return;
+    const rect = picker.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) picker.close();
+  };
+  window.addEventListener('pagehide', () => picker.close());
+  window.addEventListener('pageshow', e => {
+    if (e.persisted) {
+      try { localStorage.setItem(lastUnitKey,unitId); } catch { /* Storage may be disabled. */ }
+    }
+  });
 }
 function button(text, action, cls='primary', symbol) {
   const b = el('button',cls,text);
@@ -317,6 +391,7 @@ function render() {
       questions.append(el('p','result',`已完成全部 ${groups.length} 组 · 自动批改答对 ${right} / ${total} · 自评 ${self} 题`));
       const wrong = groups.findIndex((g,i) => mistakesIn(g,sections[i]));
       if (wrong !== -1 && wrong !== current) button('查看错题', () => show(wrong));
+      if (nextUnit && units[nextUnit.id]) button('下一单元', () => location.assign(`?lesson=${nextUnit.id}`),'primary','arrow');
     }
   }
 }
@@ -351,7 +426,7 @@ function syncDirectory() {
 mobile.onchange = syncDirectory;
 syncDirectory();
 directory.onclick = () => directory.setAttribute('aria-expanded', String(nav.classList.toggle('open')));
-const dialog = $('dialog');
+const dialog = $('#reset-dialog');
 $('#restart').onclick = () => dialog.showModal();
 dialog.onsubmit = event => {
   if (event.submitter?.value !== 'reset') return;
