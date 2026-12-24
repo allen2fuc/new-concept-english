@@ -186,6 +186,18 @@ function updateCount() {
 }
 function renderReading(group) {
   const passage = el('div','passage');
+  if (group.paragraphs) {
+    for (const {text,image,alt} of group.paragraphs) {
+      const paragraph = el('p','',text);
+      const pic = el('img');
+      pic.src = image;
+      pic.alt = alt;
+      paragraph.prepend(pic);
+      passage.append(paragraph);
+    }
+    questions.append(passage);
+    return;
+  }
   group.dialogue.forEach((line,i) => {
     const p = el('p');
     p.append(el('strong','',`${group.speakers[i%2]}:`), i === group.underline ? el('u','',line) : line);
@@ -205,6 +217,61 @@ function renderPictures(group) {
     bank.append(figure);
   });
   questions.append(bank);
+}
+function renderCategories(group,state) {
+  const rows = state.values;
+  const visible = state.pending ?? rows.map((_,i) => i);
+  let active = visible.find(i => rows[i].includes(''));
+  const bank = el('div','word-bank');
+  const label = el('strong');
+  label.setAttribute('aria-live','polite');
+  const tokens = el('div','tokens');
+  bank.append(label,tokens);
+  questions.append(bank);
+
+  function choice(text,action,ariaLabel) {
+    const b = el('button','',text);
+    b.type = 'button';
+    if (ariaLabel) b.setAttribute('aria-label',ariaLabel);
+    b.onclick = action;
+    return b;
+  }
+  for (const word of group.bank) {
+    // During a retry the correct rows, including their words, stay locked.
+    if (state.pending && rows.some((row,i) => !visible.includes(i) && row.includes(word))) continue;
+    tokens.append(choice(word,() => {
+      const row = rows[active];
+      row[row.indexOf('')] = word;
+      if (!row.includes('')) active = visible.find(i => rows[i].includes(''));
+      refresh(true);
+    }));
+  }
+  const cards = visible.map(i => {
+    const card = el('section','category');
+    const select = choice(group.items[i].prompt,() => { active = i; refresh(); });
+    const slots = el('div','slots');
+    card.append(select,slots);
+    questions.append(card);
+    return {i,card,select,slots};
+  });
+  function refresh(changed = false) {
+    label.textContent = active == null ? '已全部归类，可提交批改' : `点选单词，放入「${group.items[active].prompt}」`;
+    for (const token of tokens.children) token.disabled = rows.some(row => row.includes(token.textContent));
+    for (const {i,card,select,slots} of cards) {
+      const row = rows[i];
+      card.classList.toggle('active',i === active);
+      select.setAttribute('aria-pressed',String(i === active));
+      select.disabled = !row.includes('');
+      slots.replaceChildren(...row.map((word,j) => {
+        if (!word) return choice('＋',select.onclick,`选择类别：${group.items[i].prompt}`);
+        const remove = choice(word,() => { row[j] = ''; active = i; refresh(true); },`移回词库：${word}`);
+        remove.append(icon('close'));
+        return remove;
+      }));
+    }
+    if (changed) questions.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  refresh();
 }
 function renderOrder(body,q,field) {
   const bank = el('div','tokens');
@@ -249,7 +316,7 @@ function renderItem(q,i,state) {
   const correct = isCorrect(q,row);
   item.append(el('span','index', i+1),body);
   function input(j=0) {
-    const field = el(group.kind === 'questions' ? 'textarea' : 'input');
+    const field = el(group.kind === 'questions' || group.kind === 'imitation' ? 'textarea' : 'input');
     if (field.tagName === 'INPUT') field.type = 'text';
     else field.rows = 2;
     field.autocapitalize = 'off';
@@ -257,9 +324,19 @@ function renderItem(q,i,state) {
     field.value = row[j];
     field.readOnly = state.checked;
     field.oninput = () => { row[j] = field.value; };
+    if (q.initial) field.placeholder = `${q.initial}…`;
+    if (group.kind === 'completion' && q.answers[j].length > 8) field.classList.add('long-word');
+    if (group.kind === 'spelling') {
+      field.maxLength = q.answers[j].length;
+      field.placeholder = '_'.repeat(field.maxLength);
+      field.style.width = `${field.maxLength+1.2}em`;
+      field.setAttribute('aria-label',`第 ${i+1} 题，第 ${j+1} 空，${field.maxLength} 个字母`);
+    }
     return field;
   }
-  if (q.tokens) {
+  if (q.unordered) {
+    body.append(el('p','cue',q.prompt),el('p','prompt',row.join(' · ')));
+  } else if (q.tokens) {
     renderOrder(body,q,input());
   } else if (group.fields) {
     const fields = el('div','fields');
@@ -271,7 +348,15 @@ function renderItem(q,i,state) {
     body.append(el('p','prompt',q.prompt),fields);
   } else if (q.parts) {
     const line = el('div', group.kind === 'completion' ? 'sentence multi' : 'sentence');
-    if (group.kind === 'completion') body.append(el('p','cue',q.cue));
+    if (group.kind === 'completion') {
+      const cue = el('p','cue',q.cue);
+      if (q.underline) {
+        const [start,end] = q.cue.split(q.underline);
+        cue.replaceChildren(start,el('u','',q.underline),end);
+      }
+      body.append(cue);
+    }
+    if (group.kind === 'spelling') body.append(el('span','cue',q.cue));
     q.parts.forEach((part,j) => {
       line.append(part);
       if (j < row.length) line.append(input(j));
@@ -299,7 +384,7 @@ function renderItem(q,i,state) {
       options.setAttribute('role','radiogroup');
       options.setAttribute('aria-label',q.prompt);
       (q.choices ?? group.pictures).forEach((label,j) => {
-        const letter = group.pictures ? 'abcde'[j] : 'ABCD'[j];
+        const letter = group.pictures ? 'abcde'[j] : (group.letters ?? 'ABCD')[j];
         const radio = el('input');
         radio.type = 'radio';
         radio.name = `q${i}`;
@@ -326,6 +411,7 @@ function renderItem(q,i,state) {
       let answer = q.answers.join(group.kind === 'questions' ? '\n' : ' ');
       if (q.parts) answer = q.parts.map((part,j) => part + (q.answers[j] ?? '')).join('');
       if (group.options) answer += `. ${group.options[answer]}`;
+      if (q.choices) answer += `. ${q.choices[(group.letters ?? 'ABCD').indexOf(answer)]}`;
       note.append(el('strong','',`${q.selfCheck ? '参考译文（自评）' : '参考答案'}：${answer}`), el('p','',q.hint));
       body.append(note);
     }
@@ -334,9 +420,12 @@ function renderItem(q,i,state) {
 }
 function renderWriting(group,state) {
   const prompt = el('div','writing');
-  const pic = el('img');
-  pic.src = group.image;
-  pic.alt = group.alt;
+  if (group.image) {
+    const pic = el('img');
+    pic.src = group.image;
+    pic.alt = group.alt;
+    prompt.append(pic);
+  }
   const words = el('div','words');
   group.words.forEach(word => words.append(el('span','word',word)));
   const draft = el('textarea');
@@ -344,7 +433,7 @@ function renderWriting(group,state) {
   draft.placeholder = group.placeholder;
   draft.value = state.draft;
   draft.oninput = () => { state.draft = draft.value; };
-  prompt.append(pic,words,draft);
+  prompt.append(words,draft);
   if (state.checked) {
     prompt.append(el('h3','','参考范文 · 自评'),el('p','',`检查是否写满 ${group.minSentences} 句话、用齐提示词，以及对话是否通顺。你可以继续修改上面的草稿。`),el('div','passage',group.sample));
   }
@@ -363,8 +452,9 @@ function render() {
   $('#actions').replaceChildren();
   if (group.pictures) renderPictures(group);
   if (group.example) questions.append(el('div','passage',group.example));
-  if (group.dialogue) renderReading(group);
+  if (group.dialogue || group.paragraphs) renderReading(group);
   if (!group.items) renderWriting(group,state);
+  else if (group.bank && !state.checked) renderCategories(group,state);
   else group.items.forEach((q,i) => {
     if (!state.pending || state.pending.includes(i)) renderItem(q,i,state);
   });
@@ -404,6 +494,11 @@ $('#exercise').onsubmit = event => {
   event.preventDefault();
   const state = progress.sections[progress.current];
   if (state.checked) return;
+  if (groups[progress.current].bank && state.values.some(row => row.includes(''))) {
+    $('#alert').textContent = '还有单词未归类，请先填满每个类别。';
+    $('.word-bank button:enabled').focus();
+    return;
+  }
   const blank = [...questions.querySelectorAll('input,textarea,select')].find(field => field.type === 'radio'
     ? !questions.querySelector(`input[name="${field.name}"]:checked`) : !field.value.trim());
   if (blank) {

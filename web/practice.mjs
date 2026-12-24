@@ -12,6 +12,11 @@ export function normalize(text) {
 }
 
 export function isCorrect(question, values) {
+  if (question.unordered) {
+    const sorted = values.map(normalize).sort();
+    return sorted.length === question.answers.length &&
+      question.answers.map(normalize).sort().every((word,i) => word === sorted[i]);
+  }
   return [question.answers, ...(question.alternatives ?? [])].some(variant =>
     variant.length === values.length && variant.every((answer,i) => normalize(answer) === normalize(values[i] ?? ''))
   );
@@ -38,7 +43,8 @@ export function retry(group, section) {
 }
 
 export function writingCheck(text, words) {
-  const tokens = text.toLowerCase().match(/[a-z]+/g) ?? [];
+  const plain = s => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+  const tokens = plain(text).match(/[a-z]+/g) ?? [];
   const phrase = ` ${tokens.join(' ')} `;
-  return words.map(word => phrase.includes(` ${word} `));
+  return words.map(word => phrase.includes(` ${plain(word)} `));
 }

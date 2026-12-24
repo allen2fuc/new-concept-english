@@ -306,3 +306,68 @@ body:has(#unit-picker[open]) { overflow:hidden }
   .unit-filters button { padding:0 6px }
   .unit-card { padding:9px }
 }
+
+/* Vocabulary sorting and spelling */
+.word-bank { background:#f5f8fe; border:1px solid #e1eaf9; padding:16px; border-radius:14px; margin-bottom:16px }
+.word-bank strong { display:block; font-size:14px; font-weight:550; color:#3e5b89; margin-bottom:12px }
+.word-bank .tokens { margin:0; gap:9px }
+.word-bank .tokens button { background:white; border:1px solid #d3e0fa; padding:7px 14px }
+.word-bank .tokens button:disabled { background:#e9eff9; border-color:transparent; color:#7b8ca6; text-decoration:line-through }
+.category,.slots { display:flex; align-items:center; gap:10px }
+.category { margin:10px 0; border:1px solid var(--line); padding:12px; background:white; border-radius:12px }
+.category.active { border-color:#7299f7; background:#f5f8ff }
+.category>button { flex:0 0 88px; font-size:15px; min-height:40px; border-radius:9px; font-weight:550; color:#456087 }
+.category>button:disabled { cursor:default; color:#526783 }
+.category.active>button { background:var(--blue); color:white }
+.slots { flex:1; min-width:0 }
+.slots button { flex:1; min-width:0; font:17px Georgia,serif; color:#204b9f; background:#e5eeff; min-height:40px; gap:4px; border-radius:8px }
+.slots button:not(:has(svg)) { color:#839abb; background:#fbfcff; border:1px dashed #c1d1eb }
+.slots button:hover { background:#dce9ff }
+.slots svg { width:15px; height:15px }
+.categories .item:last-child,.category:last-child { margin-bottom:20px }
+.spelling .item,.opposites .item { align-items:center }
+.spelling .body,.opposites .body { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px }
+.spelling .cue { flex-basis:86px; margin:0 }
+.spelling .sentence { white-space:nowrap }
+.spelling .sentence input { margin:0 2px; letter-spacing:.06em; padding:2px }
+.spelling input::placeholder { letter-spacing:.15em }
+.cue u { text-underline-offset:4px; text-decoration-color:#315bc1 }
+.multi input.long-word { width:6.5em }
+.initials input::placeholder { font:italic 18px Georgia,serif; color:#4f6d9f }
+.opposites .prompt { display:flex; align-items:center; justify-content:space-between; flex:0 0 100px; margin:0 }
+.opposites .prompt:after { content:'→'; color:#6d8ecb }
+.opposites input[type=text] { flex:1; min-width:110px; max-width:230px }
+.imitation textarea { min-height:0; margin:0; line-height:1.4 }
+.translations .options { grid-template-columns:1fr }
+.translations .prompt { font-family:inherit; font-size:16px }
+.judgement .passage p { align-items:center; justify-content:space-between; gap:16px; font:18px/1.65 Georgia,serif }
+.judgement .passage p+p { padding-top:16px; margin-top:16px; border-top:1px solid #dfe7f5 }
+.judgement .passage img { order:1; width:99px; height:104px; object-fit:contain; mix-blend-mode:multiply }
+.judgement .options { grid-template-columns:repeat(2,minmax(0,1fr)); max-width:320px }
+.judgement .options label { justify-content:center }
+.writing img[src*="greeting"] { height:200px; object-fit:contain }
+@media(max-width:960px) {
+  .category { gap:6px; padding:9px }
+  .category>button { flex-basis:71px }
+  .slots { gap:6px }
+  .slots button { font-size:16px }
+}
+@media(max-width:600px) {
+  .word-bank { padding:11px; position:sticky; top:0; z-index:1 }
+  .word-bank .tokens { gap:6px }
+  .word-bank .tokens button { padding:5px 8px; font-size:16px; min-height:34px }
+  .category { display:block; padding:8px }
+  .category>button { min-height:32px; width:100%; margin-bottom:7px; font-size:14px }
+  .slots button { font-size:15px; gap:1px; min-height:37px }
+  .slots svg { width:12px; height:12px }
+  .spelling .body { gap:4px 8px }
+  .spelling .cue { flex-basis:68px; font-size:14px }
+  .opposites .prompt { flex-basis:74px }
+  .judgement .passage p { display:flow-root; font-size:16px }
+  .judgement .passage img { float:right; margin:0 0 4px 10px; width:62px; height:72px }
+}
+@media(max-width:390px) {
+  .slots button { font-size:14px; overflow-wrap:anywhere }
+  .slots svg { display:none }
+  .spelling .cue { flex-basis:100% }
+}
