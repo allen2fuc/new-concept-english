@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lesson 1 &amp; 2 · 新概念英语第一册同步练习册</title>
+  <link rel="icon" href="images/book.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="resources" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="15" rx="4"/><path d="m7 2 4 4m6-4-4 4M8 12v3m8-3v3"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 1 7"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m4 15-1 6 6-1L21 8q1-1-1-3l-1-1q-2-2-3-1zm9-9 5 5M4 15l5 5"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M6 18a5 5 0 0 1-1-10 7 7 0 0 1 13.5 1A4.5 4.5 0 0 1 19 18m-11-3 3 3 5-6"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2"/></symbol>
+    <symbol id="send" viewBox="0 0 24 24"><path d="M21 3 3 10l7 3 3 8zM10 13 21 3"/></symbol>
+  </svg>
+  <header><div class="wrap bar">
+    <div class="brand"><img src="images/book.svg" alt="">新概念英语<span>第一册同步练习册</span></div>
+    <div class="tools">
+      <details id="links">
+        <summary><svg><use href="#resources"/></svg>学习资源<svg><use href="#down"/></svg></summary>
+        <div class="menu">
+          <a target="_blank" rel="noopener noreferrer" href="https://www.bilibili.com/video/BV1xa411J7jJ">新概念英语 第一册｜胶学 x 刘羽Leo ↗</a>
+          <a target="_blank" rel="noopener noreferrer" href="https://www.bilibili.com/video/BV158411S7y7/">新概念英语第一册动画 ↗</a>
+        </div>
+      </details>
+      <button id="restart" aria-label="重新开始" title="重新开始"><svg><use href="#reset"/></svg><span>重新开始</span></button>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <section class="hero" lang="en">
+      <h1>Lesson 1 <i>&amp;</i> 2</h1>
+      <p>Excuse me! <span>/</span> Is this your …?</p>
+    </section>
+    <div class="layout">
+      <aside>
+        <button id="directory" aria-controls="groups" aria-expanded="false"><svg><use href="#list"/></svg>练习目录<small id="progress"></small><svg class="toggle"><use href="#down"/></svg></button>
+        <div class="track"><div></div></div>
+        <nav id="groups" aria-label="选择练习题组"></nav>
+      </aside>
+      <article aria-labelledby="title">
+        <div class="heading"><svg><use href="#edit"/></svg><h2 id="title" tabindex="-1"></h2><span id="count" aria-live="polite"></span></div>
+        <p id="instruction"></p>
+        <form id="exercise" autocomplete="off" spellcheck="false" novalidate>
+          <div id="questions"></div>
+          <p id="alert" role="alert"></p>
+          <footer><span class="saved"><svg><use href="#save"/></svg><span id="saved">进度已自动保存</span></span><div id="actions"></div></footer>
+        </form>
+      </article>
+    </div>
+  </main>
+  <dialog><h2>重新开始练习？</h2><p>这会清空本单元全部 6 组答案和写作草稿，无法撤销。</p><form method="dialog"><button class="secondary" autofocus>取消</button><button class="primary" value="reset">清空并重练</button></form></dialog>
+</body>
+</html>
