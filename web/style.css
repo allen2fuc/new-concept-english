@@ -149,6 +149,7 @@ dialog form { display:flex; justify-content:flex-end }
   h1 { font-size:32px; letter-spacing:-.7px }
   .hero p { margin-top:7px; font-size:14px }
   .hero p span { margin:0 2px }
+  .hero p[title] span { display:block; font-size:0 }
   #directory { font-size:15px; padding:0 2px }
   .track { margin:10px 2px 0 }
   aside,article { border-radius:15px }
@@ -337,7 +338,14 @@ body:has(#unit-picker[open]) { overflow:hidden }
 .opposites .prompt { display:flex; align-items:center; justify-content:space-between; flex:0 0 100px; margin:0 }
 .opposites .prompt:after { content:'→'; color:#6d8ecb }
 .opposites input[type=text] { flex:1; min-width:110px; max-width:230px }
-.imitation textarea { min-height:0; margin:0; line-height:1.4 }
+.imitation textarea { field-sizing:content; min-height:calc(2.8em + 20px); margin:0; line-height:1.4 }
+.same-class .options { grid-template-columns:repeat(2,minmax(0,1fr)) }
+@media(min-width:1000px) {
+  .same-class .options { grid-template-columns:repeat(4,minmax(0,1fr)) }
+}
+@media(max-width:420px) {
+  .same-class .options label { padding:9px 5px; gap:4px; font-size:14px }
+}
 .translations .options { grid-template-columns:1fr }
 .translations .prompt { font-family:inherit; font-size:16px }
 .judgement .passage p { align-items:center; justify-content:space-between; gap:16px; font:18px/1.65 Georgia,serif }

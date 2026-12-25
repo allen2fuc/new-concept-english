@@ -17,7 +17,7 @@
 
 ## 今天练哪一课？
 
-目前开放 **第 1–10 课**，共 **165 道自动批改题**、5 道对话写作和 1 道翻译自评。手机和电脑都能直接打开，无需注册或下载 PDF。
+目前开放 **第 1–12 课**，共 **190 道自动批改题**、6 道对话写作和 1 道翻译自评。手机和电脑都能直接打开，无需注册或下载 PDF。
 
 | 进入练习 | 课文 | 练习册 | 可以这样练 |
 | --- | --- | --- | --- |
@@ -26,6 +26,7 @@
 | [Lesson 5 & 6](http://new-concept-english.allen2fuc.xyz/?lesson=5-6) | Nice to meet you. / What make is it? | 第 6–8 页 | 认车标、点词组句、用 `or` 提问，再用英语介绍朋友。 |
 | [Lesson 7 & 8](http://new-concept-english.allen2fuc.xyz/?lesson=7-8) | Are you a teacher? / What’s your job? | 第 9–11 页 | 给单词归类、看图认职业、补全拼写，再练习询问姓名、国籍和职业。 |
 | [Lesson 9 & 10](http://new-concept-english.allen2fuc.xyz/?lesson=9-10) | How are you today? / Look at … | 第 12–14 页 | 用 `Look at` 仿写句子，读人物短文判断正误，再编写问候对话。 |
+| [Lesson 11 & 12](https://new-concept-english.allen2fuc.xyz/?lesson=11-12) | Is this your shirt? / Whose is this …? | 第 15–16 页 | 用 `Whose` 询问物品归属，练习所有格与 `his`、`her`，再和 Lily 谈谈连衣裙。 |
 
 ## 连衣裙是 dress 还是 skirt？
 
@@ -64,7 +65,7 @@ cd new-concept-english
 make dev
 ```
 
-打开 [本地首页](http://127.0.0.1:8000/) 或直达 [Lesson 1 & 2](http://127.0.0.1:8000/?lesson=1-2) · [Lesson 3 & 4](http://127.0.0.1:8000/?lesson=3-4) · [Lesson 5 & 6](http://127.0.0.1:8000/?lesson=5-6) · [Lesson 7 & 8](http://127.0.0.1:8000/?lesson=7-8) · [Lesson 9 & 10](http://127.0.0.1:8000/?lesson=9-10)。修改 `web/` 后刷新浏览器，按 `Ctrl+C` 停止服务。
+打开 [本地首页](http://127.0.0.1:8000/) 或直达 [Lesson 1 & 2](http://127.0.0.1:8000/?lesson=1-2) · [Lesson 3 & 4](http://127.0.0.1:8000/?lesson=3-4) · [Lesson 5 & 6](http://127.0.0.1:8000/?lesson=5-6) · [Lesson 7 & 8](http://127.0.0.1:8000/?lesson=7-8) · [Lesson 9 & 10](http://127.0.0.1:8000/?lesson=9-10) · [Lesson 11 & 12](http://127.0.0.1:8000/?lesson=11-12)。修改 `web/` 后刷新浏览器，按 `Ctrl+C` 停止服务。
 
 <details>
 <summary>常用命令、添加题库与 GitHub Pages 部署</summary>
@@ -76,9 +77,9 @@ make dev PORT=8080   # 端口被占用时改用 8080
 make test            # 运行题库、批改与导航测试，需要 Node.js 18+
 ```
 
-**题库维护**：[课文目录](web/titles.mjs) 收录全部英文课名。[单元配置](web/units.mjs) 关联 [Lesson 1 & 2](web/lesson.mjs)、[Lesson 3 & 4](web/lesson-3-4.mjs)、[Lesson 5 & 6](web/lesson-5-6.mjs)、[Lesson 7 & 8](web/lesson-7-8.mjs) 和 [Lesson 9 & 10](web/lesson-9-10.mjs) 的题库。新增题库后，在单元配置中导入并登记到 `exercises` 即可开放相应单元。题目和参考答案均在浏览器端，适合自学。
+**题库维护**：[课文目录](web/titles.mjs) 收录全部英文课名。[单元配置](web/units.mjs) 关联 [Lesson 1 & 2](web/lesson.mjs)、[Lesson 3 & 4](web/lesson-3-4.mjs)、[Lesson 5 & 6](web/lesson-5-6.mjs)、[Lesson 7 & 8](web/lesson-7-8.mjs)、[Lesson 9 & 10](web/lesson-9-10.mjs) 和 [Lesson 11 & 12](web/lesson-11-12.mjs) 的题库。新增题库后，在单元配置中导入并登记到 `exercises` 即可开放相应单元。题目和参考答案均在浏览器端，适合自学。
 
-**批改规则**：前两个单元各有 23 道自动批改题，第 5–6 课有 45 道，第 7–8 课有 44 道，第 9–10 课有 30 道。单词归类每类计 1 题，同一类内不要求词序。批改忽略大小写、多余空格、常用句末标点和直弯撇号差异。更换浏览器、协议或端口后，原有进度不会同步。
+**批改规则**：前两个单元各有 23 道自动批改题，第 5–6 课有 45 道，第 7–8 课有 44 道，第 9–10 课有 30 道，第 11–12 课有 25 道。单词归类每类计 1 题，同一类内不要求词序。批改忽略大小写、多余空格、常用句末标点和直弯撇号差异。更换浏览器、协议或端口后，原有进度不会同步。
 
 **发布**：站点已部署到 GitHub Pages，使用自定义域名 `new-concept-english.allen2fuc.xyz`。推送到 `main` 的变更涉及 `web/`、`tests/` 或 [部署工作流](.github/workflows/pages.yml) 时，GitHub Actions 会先运行测试，通过后仅发布 `web/`。只修改 README 或截图不会触发部署。手动发布时选择 **Actions → Deploy workbook to GitHub Pages → Run workflow → main**。
 

@@ -18,7 +18,11 @@ const { groups, titles } = units[unitId];
 const storageKey = id => `nce:book1:${id}:v1`;
 const [first, last] = unitId.split('-');
 $('h1').replaceChildren(`Lesson ${first} `, el('i','','&'), ` ${last}`);
-$('.hero p').replaceChildren(titles[0], el('span','',' / '), titles[1]);
+// Keep the full drills in the searchable directory; the banner needs only the first question.
+const subtitle = titles[1].replace(/\? .+$/, '?');
+const caption = $('.hero p');
+caption.replaceChildren(titles[0], el('span','',' / '), subtitle);
+if (subtitle !== titles[1]) caption.title = titles.join(' / ');
 document.title = `Lesson ${first} & ${last} · 新概念英语第一册同步练习册`;
 const questions = $('#questions');
 const nav = $('#groups');
